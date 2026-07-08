@@ -15,10 +15,10 @@ python3 -m venv .venv
 ## Build wind frames
 
 ```bash
-# latest complete GFS run, first 24 h at 3-hourly steps
-.venv/bin/python -m windtiles.build --hours 24 --step 3
+# latest complete GFS run, 7 days at 6-hourly steps (the defaults)
+.venv/bin/python -m windtiles.build
 
-# a specific run
+# a specific run / custom range
 .venv/bin/python -m windtiles.build --run 2026-07-08T06 --hours 24 --step 3
 ```
 

@@ -85,8 +85,8 @@ def build(model: str, hours: int, step: int, run: datetime | None, out: Path) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="gfs", choices=sorted(MODELS))
-    parser.add_argument("--hours", type=int, default=24)
-    parser.add_argument("--step", type=int, default=3)
+    parser.add_argument("--hours", type=int, default=168)
+    parser.add_argument("--step", type=int, default=6)
     parser.add_argument("--run", help="model run as YYYY-MM-DDTHH (UTC); default latest complete")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()

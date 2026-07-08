@@ -33,7 +33,7 @@ def health() -> dict:
 
 @app.post("/build")
 def trigger_build(
-    background: BackgroundTasks, model: str = "gfs", hours: int = 24, step: int = 3
+    background: BackgroundTasks, model: str = "gfs", hours: int = 168, step: int = 6
 ) -> dict:
     background.add_task(build, model, hours, step, None, DEFAULT_OUT)
     return {"status": "building", "model": model, "hours": hours, "step": step}
