@@ -30,15 +30,20 @@ def prepare_grid(field: np.ndarray) -> np.ndarray:
     return np.concatenate([rolled, rolled[:, :1]], axis=1)
 
 
-def encode_png(u: np.ndarray, v: np.ndarray) -> tuple[Image.Image, list[float]]:
+def encode_png(
+    u: np.ndarray, v: np.ndarray, bound: float | None = None
+) -> tuple[Image.Image, list[float]]:
     """Encode prepared u/v grids into an RGBA image.
 
     Uses one symmetric range for both components because weatherlayers-gl
-    applies a single imageUnscale [min, max] to all bands.
+    applies a single imageUnscale [min, max] to all bands. Pass `bound` to
+    share one range across all frames of a run (required for temporal
+    interpolation, which blends two images under a single imageUnscale).
     """
     if u.shape != v.shape:
         raise ValueError(f"u/v shape mismatch: {u.shape} vs {v.shape}")
-    bound = float(np.ceil(max(np.abs(u).max(), np.abs(v).max())))
+    if bound is None:
+        bound = float(np.ceil(max(np.abs(u).max(), np.abs(v).max())))
     if bound == 0.0:
         bound = 1.0
 

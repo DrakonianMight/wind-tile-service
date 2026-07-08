@@ -13,6 +13,8 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import numpy as np
+
 from .encode import encode_png, prepare_grid
 from .models import MODELS, REPO_ROOT, fetch_uv, find_latest_run
 
@@ -29,13 +31,21 @@ def build(model: str, hours: int, step: int, run: datetime | None, out: Path) ->
     out_dir = out / cfg.name
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    frames = []
-    grid_shape = None
+    # Fetch everything first: one shared unscale range across the run is
+    # required because weatherlayers-gl blends image/image2 under a single
+    # imageUnscale during temporal interpolation.
+    grids = []
     for fxx in fxxs:
         u, v = fetch_uv(cfg, run, fxx)
-        u, v = prepare_grid(u), prepare_grid(v)
-        grid_shape = u.shape
-        image, unscale = encode_png(u, v)
+        grids.append((fxx, prepare_grid(u), prepare_grid(v)))
+    bound = float(np.ceil(max(max(np.abs(u).max(), np.abs(v).max()) for _, u, v in grids)))
+    unscale = [-bound, bound]
+    print(f"run-wide unscale: {unscale}")
+
+    frames = []
+    grid_shape = grids[0][1].shape
+    for fxx, u, v in grids:
+        image, _ = encode_png(u, v, bound=bound)
 
         name = f"{cfg.name}_{run:%Y%m%d%H}_f{fxx:03d}.png"
         tmp = out_dir / f".{name}.tmp"
@@ -48,10 +58,9 @@ def build(model: str, hours: int, step: int, run: datetime | None, out: Path) ->
                 "fxx": fxx,
                 "validTime": valid.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "url": f"/wind/{cfg.name}/{name}",
-                "unscale": unscale,
             }
         )
-        print(f"  f{fxx:03d} -> {name} (unscale {unscale})")
+        print(f"  f{fxx:03d} -> {name}")
 
     manifest = {
         "model": cfg.name,
@@ -62,6 +71,7 @@ def build(model: str, hours: int, step: int, run: datetime | None, out: Path) ->
             "height": grid_shape[0],
             "bounds": [-180, -90, 180, 90],
         },
+        "unscale": unscale,
         "frames": frames,
     }
     tmp = out_dir / ".manifest.json.tmp"

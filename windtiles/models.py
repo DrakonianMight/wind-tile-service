@@ -46,6 +46,9 @@ def _herbie(cfg: ModelConfig, run: datetime, fxx: int) -> Herbie:
         product=cfg.product,
         fxx=fxx,
         save_dir=GRIB_DIR,
+        # aws/nomads only: other sources (e.g. rda.ucar.edu) have been seen
+        # failing with SSL errors, which would abort the availability probe
+        priority=["aws", "nomads"],
         verbose=False,
     )
 
@@ -55,8 +58,11 @@ def find_latest_run(cfg: ModelConfig, max_fxx: int, lookback_runs: int = 8) -> d
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0, tzinfo=None)
     run = now - timedelta(hours=now.hour % cfg.run_interval_hours)
     for _ in range(lookback_runs):
-        if _herbie(cfg, run, max_fxx).grib is not None:
-            return run
+        try:
+            if _herbie(cfg, run, max_fxx).grib is not None:
+                return run
+        except Exception as exc:  # a flaky source counts as "not available"
+            print(f"  probe {run:%Y-%m-%dT%H} f{max_fxx:03d} failed: {exc}")
         run -= timedelta(hours=cfg.run_interval_hours)
     raise RuntimeError(
         f"no complete {cfg.name} run with f{max_fxx:03d} found in the last "
