@@ -1,0 +1,9 @@
+herbie-data
+xarray
+cfgrib
+eccodes
+numpy
+pillow
+fastapi
+uvicorn
+pytest
